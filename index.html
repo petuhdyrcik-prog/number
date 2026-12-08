@@ -7,13 +7,13 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #08090c;
-      --card: rgba(255, 255, 255, 0.05);
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f5f9;
-      --muted: #8b93a7;
-      --rarity-color: #9aa3b8;
-      --rarity-glow: rgba(154, 163, 184, 0.22);
+      --bg: #000000;
+      --rarity-color: #8f96a3;
+      --rarity-glow: rgba(143, 150, 163, 0.16);
+      --rarity-bar-bg: rgba(24, 26, 32, 0.88);
+      --text: #f4f6fa;
+      --muted: #7c8496;
+      --border: rgba(255, 255, 255, 0.08);
     }
 
     * {
@@ -31,6 +31,7 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
+      touch-action: manipulation;
     }
 
     .app {
@@ -41,50 +42,61 @@
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 16px 16px 24px;
-      background: radial-gradient(circle at 50% 48%, var(--rarity-glow) 0%, rgba(8, 9, 12, 0) 62%);
-      transition: background 0.45s ease;
+      padding: env(safe-area-inset-top, 12px) 14px calc(env(safe-area-inset-bottom, 12px) + 12px);
+      background:
+        radial-gradient(ellipse 85% 42% at 50% 48%, var(--rarity-glow) 0%, rgba(0, 0, 0, 0) 70%);
+      transition: background 0.55s ease;
     }
 
-    /* Верхняя панель */
+    /* Верхняя минималистичная панель */
     .top-bar {
       width: 100%;
       max-width: 420px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      z-index: 5;
+      gap: 6px;
+      z-index: 10;
+      padding-top: 4px;
     }
 
-    .pill-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 13px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .top-group {
       display: flex;
       align-items: center;
       gap: 6px;
-      backdrop-filter: blur(8px);
     }
 
-    .pill-btn:active {
-      transform: scale(0.97);
-    }
-
-    .stat-mini {
-      font-size: 13px;
-      color: var(--muted);
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #d6dbe6;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 12px;
       font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: rgba(67, 209, 122, 0.16);
+      border-color: rgba(67, 209, 122, 0.5);
+      color: #65e898;
     }
 
     /* Центральная игровая зона */
     .stage {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -94,87 +106,129 @@
       cursor: pointer;
     }
 
-    /* Пропущенный номер сверху */
-    .skipped-wrap {
-      height: 62px;
+    /* Стопка "Пропущено" над номером (как в оригинале) */
+    .skipped-area {
+      height: 76px;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       opacity: 0;
-      transform: translateY(10px) scale(0.92);
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      transform: translateY(10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
       pointer-events: none;
     }
 
-    .skipped-wrap.visible {
-      opacity: 0.72;
-      transform: translateY(0) scale(1);
+    .skipped-area.show {
+      opacity: 1;
+      transform: translateY(0);
     }
 
-    .skipped-label {
+    .skipped-title {
       font-size: 11px;
-      color: #65d694;
-      margin-bottom: 4px;
       font-weight: 600;
-      letter-spacing: 0.3px;
+      color: #54b87e;
+      margin-bottom: 5px;
+      letter-spacing: 0.2px;
+    }
+
+    .skipped-stack {
+      position: relative;
+      height: 36px;
+      width: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .mini-plate {
+      position: absolute;
       display: inline-flex;
       align-items: stretch;
-      background: linear-gradient(180deg, #e7e9ed 0%, #cfd4dc 100%);
+      background: linear-gradient(180deg, #e5e8ee 0%, #c4cad4 100%);
       color: #111;
-      border: 1.5px solid #222;
-      border-radius: 6px;
-      font-weight: 800;
-      font-size: 16px;
+      border: 1.5px solid #1e2026;
+      border-radius: 5px;
+      font-family: "Arial Narrow", "Roboto Condensed", -apple-system, sans-serif;
+      font-weight: 900;
       line-height: 1;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-      transform: rotate(-2deg);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .mini-plate.back-2 {
+      transform: translateY(-4px) rotate(3.2deg) scale(0.92);
+      opacity: 0.45;
+      z-index: 1;
+    }
+
+    .mini-plate.back-1 {
+      transform: translateY(-2px) rotate(-2.4deg) scale(0.96);
+      opacity: 0.72;
+      z-index: 2;
+    }
+
+    .mini-plate.front {
+      transform: rotate(0.8deg) scale(1);
+      opacity: 0.96;
+      z-index: 3;
     }
 
     .mini-plate .m-main {
-      padding: 4px 8px;
-      letter-spacing: 1px;
+      padding: 5px 8px;
+      font-size: 17px;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
     }
 
     .mini-plate .m-reg {
-      border-left: 1.5px solid #222;
+      border-left: 1.5px solid #1e2026;
       padding: 3px 6px;
       font-size: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-width: 34px;
+    }
+
+    .mini-plate .m-rus {
+      font-size: 6px;
+      font-weight: 800;
+      margin-top: 1px;
     }
 
     /* Плашка редкости и цены */
     .rarity-bar {
       width: 100%;
-      background: linear-gradient(180deg, rgba(28, 30, 38, 0.92) 0%, rgba(18, 20, 26, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(32, 34, 42, 0.86) 0%, rgba(16, 18, 22, 0.92) 100%);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 12px 16px;
+      border-radius: 12px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 24px var(--rarity-glow);
-      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+      margin-bottom: 12px;
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.6),
+        0 0 28px var(--rarity-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
     }
 
     .rarity-left {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .rarity-name {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--rarity-color);
+      letter-spacing: 0.2px;
       transition: color 0.3s ease;
     }
 
@@ -184,11 +238,11 @@
     }
 
     .r-seg {
-      width: 14px;
-      height: 4px;
+      width: 13px;
+      height: 3.5px;
       border-radius: 2px;
       background: rgba(255, 255, 255, 0.14);
-      transition: background 0.3s ease;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
     }
 
     .r-seg.on {
@@ -197,40 +251,43 @@
     }
 
     .price-val {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--rarity-color);
       transition: color 0.3s ease;
       text-align: right;
+      letter-spacing: 0.3px;
     }
 
-    /* Основной российский госномер */
+    /* Основной российский госномер (максимально близко к ГОСТ и оригиналу) */
     .plate-outer {
       width: 100%;
       padding: 4px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #f7f8fa 0%, #c8cdd6 100%);
+      border-radius: 13px;
+      background: linear-gradient(180deg, #f4f6f9 0%, #c1c6cf 100%);
       box-shadow:
-        0 14px 36px rgba(0, 0, 0, 0.65),
-        0 0 42px var(--rarity-glow);
-      transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.35s ease;
+        0 14px 38px rgba(0, 0, 0, 0.78),
+        0 0 46px var(--rarity-glow);
+      transition: transform 0.16s cubic-bezier(.22, 1, .36, 1), box-shadow 0.4s ease;
+      will-change: transform;
     }
 
-    .plate-outer.pop {
-      transform: scale(0.95);
+    .plate-outer.swipe-anim {
+      transform: translateY(-10px) scale(0.95);
     }
 
     .plate {
       width: 100%;
-      height: 84px;
-      background: linear-gradient(180deg, #ffffff 0%, #e5e8ee 100%);
-      border: 3px solid #16181d;
-      border-radius: 10px;
+      height: 82px;
+      background: linear-gradient(180deg, #fbfcfe 0%, #dfe3ea 100%);
+      border: 3px solid #15171c;
+      border-radius: 9px;
       display: flex;
       align-items: stretch;
-      color: #111317;
+      color: #0e1014;
       overflow: hidden;
+      position: relative;
     }
 
     .plate-main {
@@ -238,40 +295,50 @@
       display: flex;
       align-items: baseline;
       justify-content: center;
-      gap: 4px;
-      padding: 0 10px;
-      font-family: "Arial Narrow", "Roboto Condensed", -apple-system, sans-serif;
+      padding: 0 8px;
+      font-family: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
       font-weight: 900;
-      line-height: 78px;
+      line-height: 76px;
     }
 
-    .p-letter {
+    .p-l1 {
       font-size: 46px;
-      letter-spacing: 1px;
+      margin-right: 4px;
     }
 
     .p-digits {
       font-size: 58px;
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
       margin: 0 4px;
     }
 
+    .p-l23 {
+      font-size: 46px;
+      letter-spacing: 1.5px;
+      margin-left: 3px;
+    }
+
     .plate-region {
-      width: 92px;
-      border-left: 3px solid #16181d;
+      width: 90px;
+      border-left: 3px solid #15171c;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 4px 6px;
+      padding: 4px 4px 3px;
     }
 
     .reg-num {
-      font-family: "Arial Narrow", "Roboto Condensed", -apple-system, sans-serif;
+      font-family: "Arial Narrow", "Roboto Condensed", sans-serif;
       font-size: 38px;
       font-weight: 900;
-      line-height: 0.95;
+      line-height: 0.92;
       letter-spacing: -0.5px;
+    }
+
+    .reg-num.three-digits {
+      font-size: 33px;
+      letter-spacing: -1px;
     }
 
     .reg-bottom {
@@ -284,14 +351,14 @@
     .rus-txt {
       font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
 
     .ru-flag {
       width: 24px;
       height: 14px;
       border: 1px solid #333;
-      border-radius: 2px;
+      border-radius: 1.5px;
       background: linear-gradient(
         180deg,
         #ffffff 0%, #ffffff 33.3%,
@@ -300,98 +367,101 @@
       );
     }
 
-    /* Теги (причины цены) */
+    /* Теги (причины цены) — появляются сверху вниз, новые добавляются наверх как в оригинале */
     .reasons {
       width: 100%;
-      min-height: 112px;
-      margin-top: 20px;
+      min-height: 118px;
+      margin-top: 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       text-align: center;
+      padding: 0 8px;
     }
 
     .reason-line {
       font-size: 15px;
       font-weight: 500;
       color: var(--rarity-color);
+      line-height: 1.32;
       opacity: 0;
-      transform: translateY(8px);
-      animation: fadeUp 0.32s forwards ease-out;
-      line-height: 1.3;
+      transform: translateY(-6px);
+      animation: reasonIn 0.35s forwards ease-out;
     }
 
-    @keyframes fadeUp {
+    @keyframes reasonIn {
       to {
-        opacity: 0.92;
+        opacity: 0.9;
         transform: translateY(0);
       }
     }
 
-    /* Нижняя панель управления */
-    .bottom-controls {
+    /* Нижняя панель */
+    .bottom-bar {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      z-index: 5;
+      gap: 8px;
+      z-index: 10;
     }
 
-    .hint-tap {
+    .hint-line {
       text-align: center;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
+      opacity: 0.8;
     }
 
-    .btn-row {
+    .actions-row {
       display: grid;
-      grid-template-columns: 1fr 1.35fr;
-      gap: 10px;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
     }
 
     .btn {
       border: none;
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 15px;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.2s ease;
+      transition: transform 0.1s ease, opacity 0.2s ease, background 0.2s ease;
     }
 
     .btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .btn-save {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
       border: 1px solid var(--border);
+      color: var(--text);
     }
 
     .btn-save.saved {
-      background: rgba(46, 194, 126, 0.18);
-      border-color: rgba(46, 194, 126, 0.45);
-      color: #4be39b;
+      background: rgba(67, 209, 122, 0.16);
+      border-color: rgba(67, 209, 122, 0.45);
+      color: #65e898;
     }
 
     .btn-next {
-      background: var(--rarity-color);
-      color: #0b0d11;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
     }
 
-    /* Модалка гаража */
+    /* Модальные окна */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(5, 6, 9, 0.92);
-      backdrop-filter: blur(10px);
-      z-index: 20;
+      background: rgba(0, 0, 0, 0.94);
+      backdrop-filter: blur(12px);
+      z-index: 30;
       display: none;
       flex-direction: column;
-      padding: 18px 16px;
+      padding: env(safe-area-inset-top, 16px) 16px 20px;
     }
 
     .modal.open {
@@ -403,36 +473,42 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      padding-top: 6px;
     }
 
     .modal-title {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
     }
 
-    .garage-sum {
+    .modal-sub {
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 12px;
     }
 
-    .garage-list {
+    .modal-body {
       flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      padding-bottom: 16px;
     }
 
-    .g-item {
+    .g-card {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 13px;
       padding: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .g-left {
+      min-width: 0;
     }
 
     .g-plate {
@@ -443,32 +519,124 @@
 
     .g-meta {
       font-size: 12px;
-      color: var(--muted);
       margin-top: 2px;
+    }
+
+    .g-reasons {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .g-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .g-price {
       font-weight: 800;
       font-size: 14px;
-      text-align: right;
-      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .g-del {
+      background: rgba(255, 92, 92, 0.14);
+      border: 1px solid rgba(255, 92, 92, 0.3);
+      color: #ff7a7a;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .setting-block {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #dfe4ef;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #c5ccdb;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: rgba(76, 141, 255, 0.22);
+      border-color: rgba(76, 141, 255, 0.6);
+      color: #ffffff;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-v {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 3px;
     }
   </style>
 </head>
 <body>
   <div class="app" id="appRoot">
     <div class="top-bar">
-      <button class="pill-btn" id="openGarageBtn">🚘 Гараж (<span id="garageCount">0</span>)</button>
-      <div class="stat-mini">Прокрутов: <span id="rollCount">0</span></div>
+      <div class="top-group">
+        <button class="icon-btn" id="garageBtn">🚘 <span id="garageCount">0</span></button>
+        <button class="icon-btn" id="autoBtn">⚡ Авто</button>
+      </div>
+      <div class="top-group">
+        <button class="icon-btn" id="soundBtn">🔊</button>
+        <button class="icon-btn" id="settingsBtn">⚙️</button>
+      </div>
     </div>
 
     <div class="stage" id="tapStage">
-      <div class="skipped-wrap" id="skippedWrap">
-        <div class="skipped-label">Пропущено</div>
-        <div class="mini-plate">
-          <div class="m-main" id="skipMain">В003НО</div>
-          <div class="m-reg" id="skipReg">197</div>
-        </div>
+      <div class="skipped-area" id="skippedArea">
+        <div class="skipped-title">Пропущено</div>
+        <div class="skipped-stack" id="skippedStack"></div>
       </div>
 
       <div class="rarity-bar">
@@ -482,15 +650,15 @@
             <span class="r-seg"></span>
           </div>
         </div>
-        <div class="price-val" id="priceVal">12 500 ₽</div>
+        <div class="price-val" id="priceVal">0 ₽</div>
       </div>
 
       <div class="plate-outer" id="plateOuter">
         <div class="plate">
           <div class="plate-main">
-            <span class="p-letter" id="pL1">А</span>
-            <span class="p-digits" id="pNum">777</span>
-            <span class="p-letter" id="pL23">МР</span>
+            <span class="p-l1" id="pL1">А</span>
+            <span class="p-digits" id="pNum">588</span>
+            <span class="p-l23" id="pL23">МР</span>
           </div>
           <div class="plate-region">
             <div class="reg-num" id="pReg">97</div>
@@ -505,23 +673,47 @@
       <div class="reasons" id="reasonsBox"></div>
     </div>
 
-    <div class="bottom-controls">
-      <div class="hint-tap">Нажми на номер или кнопку, чтобы сгенерировать новый</div>
-      <div class="btn-row">
+    <div class="bottom-bar">
+      <div class="hint-line" id="hintLine">Тапни по экрану или свайпни вверх для нового номера</div>
+      <div class="actions-row">
         <button class="btn btn-save" id="saveBtn">★ В гараж</button>
-        <button class="btn btn-next" id="nextBtn">Следующий номер</button>
+        <button class="btn btn-next" id="nextBtn">Следующий</button>
       </div>
     </div>
   </div>
 
-  <!-- Модальное окно Гаража -->
+  <!-- Модалка: Гараж -->
   <div class="modal" id="garageModal">
     <div class="modal-head">
-      <div class="modal-title">🚘 Мой гараж</div>
-      <button class="pill-btn" id="closeGarageBtn">Закрыть</button>
+      <div class="modal-title">🚘 Гараж</div>
+      <button class="icon-btn" id="closeGarageBtn">Закрыть</button>
     </div>
-    <div class="garage-sum" id="garageSum">Общая стоимость: 0 ₽</div>
-    <div class="garage-list" id="garageList"></div>
+    <div class="modal-sub" id="garageSummary">Номеров: 0 · Общая цена: 0 ₽</div>
+    <div class="modal-body" id="garageList"></div>
+  </div>
+
+  <!-- Модалка: Настройки и Статистика -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-head">
+      <div class="modal-title">⚙️ Настройки и статистика</div>
+      <button class="icon-btn" id="closeSettingsBtn">Закрыть</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-block">
+        <div class="setting-label">Регион генерации</div>
+        <div class="chips" id="regionChips"></div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-label">Останавливать «Авто» на редкости</div>
+        <div class="chips" id="autoStopChips"></div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-label">Статистика</div>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -531,50 +723,126 @@
       tg.expand();
     }
 
-    // Разрешённые буквы на российских госномерах
+    // Разрешённые буквы на госномерах РФ (12 букв кириллицы, совпадающих с латиницей)
     const LETTERS = ["А", "В", "Е", "К", "М", "Н", "О", "Р", "С", "Т", "У", "Х"];
 
-    // Популярные регионы РФ
-    const REGIONS = [
-      "77", "97", "99", "177", "197", "199", "777", "797", "799",
-      "78", "98", "178", "198",
-      "50", "90", "150", "190", "750",
-      "23", "93", "123", "16", "116", "66", "96", "54", "61", "05", "95", "01", "26"
-    ];
+    const REGION_PRESETS = {
+      all: { label: "Все РФ", regs: ["77","97","99","177","197","199","777","797","799","997","78","98","178","198","50","90","150","190","750","23","93","123","16","116","66","96","54","61","05","95","01","26","72","63"] },
+      msk: { label: "Москва", regs: ["77","97","99","177","197","199","777","797","799","997"] },
+      spb: { label: "Питер", regs: ["78","98","178","198"] },
+      che: { label: "Чечня 95", regs: ["95"] },
+      krd: { label: "Краснодар", regs: ["23","93","123"] }
+    };
 
-    // Уровни редкости по цене (как в игре)
+    // Точные уровни редкости (5 ступеней, цвета и пороги как в видео)
     const RARITIES = [
-      { level: 1, name: "Обычный",      min: 0,          color: "#9aa3b8", glow: "rgba(154, 163, 184, 0.16)" },
-      { level: 2, name: "Необычный",    min: 45000,      color: "#43d17a", glow: "rgba(67, 209, 122, 0.24)" },
-      { level: 3, name: "Редкий",       min: 1500000,    color: "#4c8dff", glow: "rgba(76, 141, 255, 0.28)" },
-      { level: 4, name: "Эпический",    min: 10000000,   color: "#b45cff", glow: "rgba(180, 92, 255, 0.30)" },
-      { level: 5, name: "Легендарный",  min: 25000000,   color: "#f59e2d", glow: "rgba(245, 158, 45, 0.34)" }
+      { level: 1, name: "Обычный",      min: 0,         color: "#8f96a3", glow: "rgba(143, 150, 163, 0.16)" },
+      { level: 2, name: "Необычный",    min: 50000,     color: "#3dd67d", glow: "rgba(61, 214, 125, 0.25)" },
+      { level: 3, name: "Редкий",       min: 2000000,   color: "#4d8dff", glow: "rgba(77, 141, 255, 0.28)" },
+      { level: 4, name: "Эпический",    min: 8000000,   color: "#a855f7", glow: "rgba(168, 85, 247, 0.30)" },
+      { level: 5, name: "Легендарный",  min: 25000000,  color: "#f59e2d", glow: "rgba(245, 158, 45, 0.34)" }
     ];
 
-    // Спецсерии
+    // База известных персональных номеров АМР97 (как на видео Якунин В. И.)
+    const AMR97_VIP = {
+      "001": "Правительство РФ",
+      "002": "Правительство РФ",
+      "007": "Администрация Президента РФ",
+      "077": "Управление делами Президента РФ",
+      "097": "Министерство обороны РФ",
+      "588": "Якунин В. И.",
+      "777": "Совет Федерации РФ",
+      "999": "Федеральная служба охраны РФ"
+    };
+
+    // База спецсерий
     const SPECIAL_SERIES = [
-      { letters: "АМР", regs: ["97"], title: "Спикеры, руководители законодательных органов власти субъектов РФ", bonus: 85000000 },
-      { letters: "ЕКХ", regs: ["77", "97", "99", "177"], title: "Спецсерия ФСО России (ЕКХ)", bonus: 42000000 },
-      { letters: "ААА", regs: null, title: "Три одинаковые буквы (ААА)", bonus: 14000000 },
-      { letters: "ООО", regs: null, title: "Три одинаковые буквы (ООО)", bonus: 12000000 },
-      { letters: "МММ", regs: null, title: "Три одинаковые буквы (МММ)", bonus: 11000000 },
-      { letters: "ВВВ", regs: null, title: "Три одинаковые буквы (ВВВ)", bonus: 9500000 },
-      { letters: "ССС", regs: null, title: "Спецсерия ССС", bonus: 9000000 },
-      { letters: "ХХХ", regs: null, title: "Три одинаковые буквы (ХХХ)", bonus: 8500000 },
-      { letters: "ККК", regs: null, title: "Три одинаковые буквы (ККК)", bonus: 8000000 },
-      { letters: "ВОР", regs: null, title: "Блатная серия ВОР", bonus: 4500000 },
-      { letters: "ХАМ", regs: null, title: "Известная серия ХАМ", bonus: 2800000 },
-      { letters: "АУЕ", regs: null, title: "Редкое сочетание букв", bonus: 1800000 },
-      { letters: "АМР", regs: ["77", "99", "197", "777"], title: "Серия АМР (Москва)", bonus: 6500000 }
+      { letters: "АМР", regs: ["97"], title: "Спикеры, руководители законодательных органов власти субъектов РФ.", minBonus: 45000000, maxBonus: 115000000 },
+      { letters: "ЕКХ", regs: ["77","97","99","177","197"], title: "Федеральная служба охраны (ФСО России)", minBonus: 28000000, maxBonus: 68000000 },
+      { letters: "АОО", regs: ["77"], title: "Управление делами Президента РФ", minBonus: 18000000, maxBonus: 40000000 },
+      { letters: "ВОО", regs: ["77"], title: "Управление делами Президента РФ", minBonus: 15000000, maxBonus: 32000000 },
+      { letters: "МОО", regs: ["77"], title: "Управление делами Президента РФ", minBonus: 14000000, maxBonus: 30000000 },
+      { letters: "АМР", regs: ["77","99","177","197","777"], title: "Престижная серия АМР", minBonus: 4500000, maxBonus: 12000000 },
+      { letters: "КРА", regs: ["95"], title: "Особая серия Чеченской Республики (КРА 95)", minBonus: 22000000, maxBonus: 55000000 },
+      { letters: "ААА", regs: null, title: "Спецсерия ААА", minBonus: 8000000, maxBonus: 22000000 },
+      { letters: "ООО", regs: null, title: "Спецсерия ООО", minBonus: 7000000, maxBonus: 18000000 },
+      { letters: "МММ", regs: null, title: "Спецсерия МММ", minBonus: 6500000, maxBonus: 16000000 },
+      { letters: "ССС", regs: null, title: "Спецсерия ССС (Связь)", minBonus: 5500000, maxBonus: 14000000 },
+      { letters: "ВВВ", regs: null, title: "Три одинаковые буквы (ВВВ)", minBonus: 4500000, maxBonus: 11000000 },
+      { letters: "ХХХ", regs: null, title: "Три одинаковые буквы (ХХХ)", minBonus: 4000000, maxBonus: 10000000 },
+      { letters: "ККК", regs: null, title: "Три одинаковые буквы (ККК)", minBonus: 3800000, maxBonus: 9500000 },
+      { letters: "ВОР", regs: null, title: "Блатная серия ВОР", minBonus: 2500000, maxBonus: 6500000 },
+      { letters: "ХАМ", regs: null, title: "Известная серия ХАМ", minBonus: 1200000, maxBonus: 3500000 }
     ];
 
+    // Звуковой движок (Web Audio API — работает без внешних файлов)
+    let audioCtx = null;
+    let soundOn = localStorage.getItem("rf_sound") !== "off";
+
+    function ensureAudio() {
+      if (!soundOn) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTick(freq = 520, dur = 0.025, vol = 0.04) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    }
+
+    function playLevelUp(level) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const base = [0, 260, 340, 440, 560, 700][level] || 440;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = level >= 5 ? "sawtooth" : "sine";
+      osc.frequency.setValueAtTime(base, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.25, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.22);
+    }
+
+    // Состояние игры
     let currentPlate = null;
-    let prevPlate = null;
-    let rolls = Number(localStorage.getItem("rf_plate_rolls") || 0);
-    let garage = JSON.parse(localStorage.getItem("rf_plate_garage") || "[]");
+    let skippedPlates = [];
+    let isCounting = false;
     let animFrame = null;
     let reasonTimers = [];
+    let autoRunning = false;
+    let autoTimer = null;
 
+    let regionKey = localStorage.getItem("rf_region") || "all";
+    let autoStopLevel = Number(localStorage.getItem("rf_autostop") || 3);
+    let garage = JSON.parse(localStorage.getItem("rf_garage_v2") || "[]");
+    let stats = JSON.parse(localStorage.getItem("rf_stats_v2") || JSON.stringify({
+      rolls: 0,
+      bestPrice: 0,
+      bestPlate: "—",
+      byLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+    }));
+
+    // Элементы DOM
     const appRoot = document.getElementById("appRoot");
     const rarityNameEl = document.getElementById("rarityName");
     const rarityBarsEl = document.getElementById("rarityBars");
@@ -585,16 +853,21 @@
     const pL23 = document.getElementById("pL23");
     const pReg = document.getElementById("pReg");
     const reasonsBox = document.getElementById("reasonsBox");
-    const skippedWrap = document.getElementById("skippedWrap");
-    const skipMain = document.getElementById("skipMain");
-    const skipReg = document.getElementById("skipReg");
+    const skippedArea = document.getElementById("skippedArea");
+    const skippedStack = document.getElementById("skippedStack");
     const saveBtn = document.getElementById("saveBtn");
     const nextBtn = document.getElementById("nextBtn");
-    const rollCountEl = document.getElementById("rollCount");
+    const autoBtn = document.getElementById("autoBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const garageBtn = document.getElementById("garageBtn");
     const garageCountEl = document.getElementById("garageCount");
     const garageModal = document.getElementById("garageModal");
     const garageList = document.getElementById("garageList");
-    const garageSum = document.getElementById("garageSum");
+    const garageSummary = document.getElementById("garageSummary");
+    const settingsModal = document.getElementById("settingsModal");
+    const regionChips = document.getElementById("regionChips");
+    const autoStopChips = document.getElementById("autoStopChips");
+    const statsGrid = document.getElementById("statsGrid");
 
     function rand(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
@@ -621,36 +894,61 @@
       appRoot.style.setProperty("--rarity-glow", rarity.glow);
       rarityNameEl.textContent = rarity.name;
       const segs = rarityBarsEl.querySelectorAll(".r-seg");
-      segs.forEach((s, idx) => {
-        s.classList.toggle("on", idx < rarity.level);
+      segs.forEach((s, idx) => s.classList.toggle("on", idx < rarity.level));
+    }
+
+    function renderSkippedStack() {
+      if (skippedPlates.length === 0) {
+        skippedArea.classList.remove("show");
+        return;
+      }
+      skippedStack.innerHTML = "";
+      const slice = skippedPlates.slice(0, 3).reverse();
+      const classes = slice.length === 3 ? ["back-2", "back-1", "front"] :
+                      slice.length === 2 ? ["back-1", "front"] : ["front"];
+      slice.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "mini-plate " + classes[i];
+        div.innerHTML = `
+          <div class="m-main">${p.l1}${p.digits}${p.l2}${p.l3}</div>
+          <div class="m-reg"><span>${p.reg}</span><span class="m-rus">RUS</span></div>
+        `;
+        skippedStack.appendChild(div);
       });
+      skippedArea.classList.add("show");
     }
 
     function generatePlateData() {
-      // Небольшой подкрученный шанс на крутые серии, чтобы было интересно играть
+      const regs = (REGION_PRESETS[regionKey] || REGION_PRESETS.all).regs;
       const luck = Math.random();
       let l1, l2, l3, d1, d2, d3, reg;
 
-      if (luck < 0.035) {
-        // Легендарный шанс (АМР97 / ЕКХ77)
-        const pick = Math.random() < 0.55 ? SPECIAL_SERIES[0] : SPECIAL_SERIES[1];
-        [l1, l2, l3] = pick.letters.split("");
-        reg = rand(pick.regs);
-        d1 = randInt(0, 9);
-        d2 = Math.random() < 0.4 ? d1 : randInt(0, 9);
-        d3 = Math.random() < 0.4 ? d2 : randInt(0, 9);
-      } else if (luck < 0.14) {
-        // Три одинаковые цифры или буквы
-        if (Math.random() < 0.5) {
+      if (luck < 0.028) {
+        // Легендарный / спецсерия шанс
+        const sp = Math.random() < 0.55 ? SPECIAL_SERIES[0] : SPECIAL_SERIES[1];
+        [l1, l2, l3] = sp.letters.split("");
+        reg = rand(sp.regs);
+        if (sp.letters === "АМР" && reg === "97" && Math.random() < 0.35) {
+          const vipDigits = rand(Object.keys(AMR97_VIP));
+          [d1, d2, d3] = vipDigits.split("").map(Number);
+        } else {
+          d1 = randInt(0, 9);
+          d2 = Math.random() < 0.35 ? d1 : randInt(0, 9);
+          d3 = Math.random() < 0.35 ? d2 : randInt(0, 9);
+        }
+      } else if (luck < 0.13) {
+        // Красивые цифры или буквы
+        if (Math.random() < 0.55) {
           const d = randInt(1, 9);
           d1 = d2 = d3 = d;
-          l1 = rand(LETTERS); l2 = rand(LETTERS); l3 = rand(LETTERS);
+          l1 = rand(LETTERS); l2 = rand(LETTERS);
+          l3 = Math.random() < 0.35 ? l1 : rand(LETTERS);
         } else {
           const l = rand(LETTERS);
           l1 = l2 = l3 = l;
           d1 = randInt(0, 9); d2 = randInt(0, 9); d3 = randInt(0, 9);
         }
-        reg = rand(REGIONS);
+        reg = rand(regs);
       } else {
         l1 = rand(LETTERS);
         l2 = rand(LETTERS);
@@ -658,220 +956,411 @@
         d1 = randInt(0, 9);
         d2 = randInt(0, 9);
         d3 = randInt(0, 9);
-        if (d1 === 0 && d2 === 0 && d3 === 0) d3 = 1;
-        reg = rand(REGIONS);
+        reg = rand(regs);
       }
 
+      if (d1 === 0 && d2 === 0 && d3 === 0) d3 = randInt(1, 9);
       const digits = `${d1}${d2}${d3}`;
       const letters = `${l1}${l2}${l3}`;
       return evaluatePlate({ l1, l2, l3, digits, letters, reg });
     }
 
     function evaluatePlate(p) {
-      let price = randInt(4000, 18000);
+      let price = randInt(350, 9500);
       const reasons = [];
 
-      // Проверка спецсерий
+      // 1. Анализ цифр (появляются первыми)
+      const [a, b, c] = p.digits.split("");
+      if (a === b && b === c) {
+        price += (a === "7" ? 3200000 : 1100000) + randInt(50000, 450000);
+        reasons.push("3 одинаковые цифры");
+      } else if (a === "0" && b === "0") {
+        price += randInt(380000, 1100000);
+        reasons.push("Первая десятка");
+      } else if (b === "0" && c === "0") {
+        price += randInt(220000, 680000);
+        reasons.push("Ровная сотня");
+      } else if (a === c) {
+        price += randInt(60000, 190000);
+        reasons.push("Зеркальные цифры");
+      } else if (a === b || b === c) {
+        price += randInt(25000, 95000);
+        reasons.push("2 одинаковые цифры");
+      }
+
+      // 2. Совпадение цифр и региона
+      if (p.digits === p.reg || p.digits === ("0" + p.reg)) {
+        price += randInt(950000, 2800000);
+        reasons.push("Цифры совпадают с регионом");
+      }
+
+      // 3. Буквы
+      if (p.l1 === p.l2 && p.l2 === p.l3) {
+        price += randInt(2200000, 5800000);
+        reasons.push("3 одинаковые буквы");
+      } else if (p.l1 === p.l3) {
+        price += randInt(45000, 160000);
+        reasons.push("Палиндром букв");
+      }
+
+      // 4. Персональный VIP владелец (для АМР97)
+      if (p.letters === "АМР" && p.reg === "97" && AMR97_VIP[p.digits]) {
+        price += randInt(12000000, 28000000);
+        reasons.push(AMR97_VIP[p.digits]);
+      }
+
+      // 5. Спецсерии (добавляются последними и оказываются сверху!)
       for (const sp of SPECIAL_SERIES) {
         if (p.letters === sp.letters && (!sp.regs || sp.regs.includes(p.reg))) {
-          price += sp.bonus + randInt(0, Math.floor(sp.bonus * 0.25));
+          price += randInt(sp.minBonus, sp.maxBonus);
           reasons.push(sp.title);
           break;
         }
       }
 
-      // Одинаковые буквы (если не попали в спецсерии выше)
-      if (p.l1 === p.l2 && p.l2 === p.l3 && reasons.length === 0) {
-        price += randInt(2500000, 6000000);
-        reasons.push("3 одинаковые буквы");
-      } else if (p.l1 === p.l3 && p.l1 !== p.l2) {
-        price += randInt(35000, 120000);
-        reasons.push("Палиндром букв");
+      // Коэффициент престижного региона
+      if (["77", "97", "99", "777", "95"].includes(p.reg) && price > 20000) {
+        price = Math.round(price * 1.15);
       }
 
-      // Анализ цифр
-      const [a, b, c] = p.digits.split("");
-      if (a === b && b === c) {
-        price += (a === "7" ? 3500000 : 1200000) + randInt(50000, 400000);
-        reasons.push("3 одинаковые цифры");
-      } else if (a === "0" && b === "0") {
-        price += randInt(450000, 1200000);
-        reasons.push("Первая десятка (00X)");
-      } else if (b === "0" && c === "0") {
-        price += randInt(250000, 750000);
-        reasons.push("Ровная сотня");
-      } else if (a === c) {
-        price += randInt(55000, 180000);
-        reasons.push("Зеркальные цифры");
-      } else if (a === b || b === c) {
-        price += randInt(25000, 85000);
-        reasons.push("2 одинаковые цифры");
-      }
-
-      // Совпадение цифр и региона (например, 097 / 97 или 777 / 777)
-      if (p.digits === p.reg || p.digits === ("0" + p.reg)) {
-        price += randInt(1200000, 3500000);
-        reasons.push("Цифры совпадают с регионом");
-      }
-
-      // Красивый регион
-      if (["77", "97", "99", "777", "95"].includes(p.reg)) {
-        price = Math.round(price * 1.18);
-      }
-
+      const finalRarity = getRarity(price);
       return {
         ...p,
         id: `${p.l1}${p.digits}${p.l2}${p.l3}_${p.reg}`,
         price,
-        reasons
+        reasons,
+        rarity: finalRarity
       };
     }
 
-    function clearAnimations() {
+    function clearTimers() {
       if (animFrame) cancelAnimationFrame(animFrame);
+      animFrame = null;
       reasonTimers.forEach(clearTimeout);
       reasonTimers = [];
     }
 
-    function rollNewPlate() {
-      clearAnimations();
+    function finishCountImmediately() {
+      if (!currentPlate) return;
+      clearTimers();
+      isCounting = false;
+      priceValEl.textContent = formatRub(currentPlate.price);
+      applyRarityVisual(currentPlate.rarity);
+      reasonsBox.innerHTML = "";
+      [...currentPlate.reasons].reverse().forEach((txt) => {
+        const div = document.createElement("div");
+        div.className = "reason-line";
+        div.textContent = txt;
+        reasonsBox.appendChild(div);
+      });
+    }
 
+    function saveStats(plate) {
+      stats.rolls += 1;
+      stats.byLevel[plate.rarity.level] = (stats.byLevel[plate.rarity.level] || 0) + 1;
+      if (plate.price > stats.bestPrice) {
+        stats.bestPrice = plate.price;
+        stats.bestPlate = `${plate.l1}${plate.digits}${plate.l2}${plate.l3} ${plate.reg}`;
+      }
+      localStorage.setItem("rf_stats_v2", JSON.stringify(stats));
+    }
+
+    function rollNewPlate() {
+      // Если сейчас идёт долгая накрутка и игрок тапнул — мгновенно завершаем показ (или скипаем, если уже завершилось)
+      if (isCounting) {
+        finishCountImmediately();
+        return;
+      }
+
+      clearTimers();
       if (currentPlate) {
-        prevPlate = currentPlate;
-        skipMain.textContent = `${prevPlate.l1}${prevPlate.digits}${prevPlate.l2}${prevPlate.l3}`;
-        skipReg.textContent = prevPlate.reg;
-        skippedWrap.classList.add("visible");
+        skippedPlates.unshift(currentPlate);
+        if (skippedPlates.length > 5) skippedPlates.pop();
+        renderSkippedStack();
       }
 
       currentPlate = generatePlateData();
-      rolls += 1;
-      localStorage.setItem("rf_plate_rolls", String(rolls));
-      rollCountEl.textContent = rolls;
+      saveStats(currentPlate);
 
-      // Анимация "попа" номера
-      plateOuterEl.classList.add("pop");
-      setTimeout(() => plateOuterEl.classList.remove("pop"), 120);
+      playTick(420, 0.03, 0.05);
+      plateOuterEl.classList.add("swipe-anim");
+      setTimeout(() => plateOuterEl.classList.remove("swipe-anim"), 110);
 
       pL1.textContent = currentPlate.l1;
       pNum.textContent = currentPlate.digits;
       pL23.textContent = currentPlate.l2 + currentPlate.l3;
       pReg.textContent = currentPlate.reg;
+      pReg.classList.toggle("three-digits", currentPlate.reg.length >= 3);
 
       reasonsBox.innerHTML = "";
-      updateSaveBtnState();
+      updateSaveBtn();
 
-      // Накрутка цены и редкости (чем дороже, тем эпичнее длительность)
-      const targetPrice = currentPlate.price;
-      const finalRarity = getRarity(targetPrice);
-      const duration = finalRarity.level >= 5 ? 3400 : finalRarity.level >= 4 ? 2200 : finalRarity.level >= 3 ? 1400 : 650;
-      const startTime = performance.now();
-      let lastLevel = 0;
+      const target = currentPlate.price;
+      const finalLevel = currentPlate.rarity.level;
 
-      // Постепенно показываем причины цены
+      // Если обычный номер — показываем быстро (как 455 ₽ в видео)
+      if (finalLevel === 1) {
+        applyRarityVisual(RARITIES[0]);
+        priceValEl.textContent = formatRub(target);
+        isCounting = false;
+        scheduleAutoIfNeeded();
+        return;
+      }
+
+      // Для редких номеров — эпичная накрутка с нуля, как в видео!
+      isCounting = true;
+      priceValEl.textContent = "0 ₽";
+      applyRarityVisual(RARITIES[0]);
+
+      // Скрываем "Пропущено" на редких номерах, чтобы фокус был на номере
+      if (finalLevel >= 3) {
+        setTimeout(() => {
+          if (isCounting) skippedArea.classList.remove("show");
+        }, 450);
+      }
+
+      const duration = finalLevel === 5 ? 6500 :
+                       finalLevel === 4 ? 3600 :
+                       finalLevel === 3 ? 2100 : 950;
+
+      // Постепенно добавляем теги сверху (prepend)
       currentPlate.reasons.forEach((txt, idx) => {
-        const delay = Math.min(duration * 0.7, 250 + idx * 450);
+        const delay = Math.min(duration * 0.65, 380 + idx * 650);
         const t = setTimeout(() => {
           const div = document.createElement("div");
           div.className = "reason-line";
           div.textContent = txt;
-          reasonsBox.appendChild(div);
+          reasonsBox.prepend(div);
         }, delay);
         reasonTimers.push(t);
       });
 
+      const startTime = performance.now();
+      let lastLevel = 1;
+      let lastTickSound = 0;
+
       function tick(now) {
         const progress = Math.min(1, (now - startTime) / duration);
-        // Плавное замедление к концу
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const currentVal = Math.max(1000, Math.round(targetPrice * eased));
-        priceValEl.textContent = formatRub(currentVal);
+        // Быстрый разгон и интригующее замедление в конце
+        const eased = 1 - Math.pow(1 - progress, 2.7);
+        const val = Math.round(target * eased);
+        priceValEl.textContent = formatRub(val);
 
-        const r = getRarity(currentVal);
-        if (r.level !== lastLevel) {
+        if (now - lastTickSound > 75) {
+          playTick(320 + progress * 380, 0.02, 0.025);
+          lastTickSound = now;
+        }
+
+        const r = getRarity(val);
+        if (r.level > lastLevel) {
           lastLevel = r.level;
           applyRarityVisual(r);
-          if (r.level >= 3) {
-            tg?.HapticFeedback?.impactOccurred(r.level >= 5 ? "heavy" : "medium");
-          }
+          playLevelUp(r.level);
+          tg?.HapticFeedback?.impactOccurred(r.level >= 5 ? "heavy" : "medium");
         }
 
         if (progress < 1) {
           animFrame = requestAnimationFrame(tick);
         } else {
-          priceValEl.textContent = formatRub(targetPrice);
-          applyRarityVisual(finalRarity);
-          if (finalRarity.level >= 4) {
+          priceValEl.textContent = formatRub(target);
+          applyRarityVisual(currentPlate.rarity);
+          isCounting = false;
+          if (finalLevel >= 4) {
             tg?.HapticFeedback?.notificationOccurred("success");
           }
+          scheduleAutoIfNeeded();
         }
       }
 
       animFrame = requestAnimationFrame(tick);
     }
 
-    function updateSaveBtnState() {
-      const exists = currentPlate && garage.some(item => item.id === currentPlate.id);
+    function scheduleAutoIfNeeded() {
+      if (!autoRunning) return;
+      if (currentPlate && currentPlate.rarity.level >= autoStopLevel) {
+        stopAuto();
+        tg?.HapticFeedback?.notificationOccurred("success");
+        return;
+      }
+      autoTimer = setTimeout(() => {
+        if (autoRunning) rollNewPlate();
+      }, 320);
+    }
+
+    function startAuto() {
+      autoRunning = true;
+      autoBtn.classList.add("active");
+      autoBtn.textContent = "⏹ Стоп";
+      if (!isCounting) rollNewPlate();
+    }
+
+    function stopAuto() {
+      autoRunning = false;
+      clearTimeout(autoTimer);
+      autoBtn.classList.remove("active");
+      autoBtn.textContent = "⚡ Авто";
+    }
+
+    function updateSaveBtn() {
+      const exists = currentPlate && garage.some(x => x.id === currentPlate.id);
       saveBtn.classList.toggle("saved", !!exists);
       saveBtn.textContent = exists ? "✓ В гараже" : "★ В гараж";
       garageCountEl.textContent = garage.length;
     }
 
+    // События кнопок
     saveBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!currentPlate) return;
-      const exists = garage.some(item => item.id === currentPlate.id);
+      const exists = garage.some(x => x.id === currentPlate.id);
       if (!exists) {
         garage.unshift({
           id: currentPlate.id,
-          text: `${currentPlate.l1} ${currentPlate.digits} ${currentPlate.l2}${currentPlate.l3} | ${currentPlate.reg}`,
+          plate: `${currentPlate.l1} ${currentPlate.digits} ${currentPlate.l2}${currentPlate.l3} | ${currentPlate.reg}`,
           price: currentPlate.price,
-          rarity: getRarity(currentPlate.price).name,
-          color: getRarity(currentPlate.price).color
+          rarity: currentPlate.rarity.name,
+          color: currentPlate.rarity.color,
+          reasons: currentPlate.reasons.join(" · ")
         });
-        localStorage.setItem("rf_plate_garage", JSON.stringify(garage));
+        localStorage.setItem("rf_garage_v2", JSON.stringify(garage));
         tg?.HapticFeedback?.notificationOccurred("success");
+        playTick(680, 0.06, 0.06);
       }
-      updateSaveBtnState();
+      updateSaveBtn();
     });
 
     nextBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (autoRunning) stopAuto();
       rollNewPlate();
     });
 
-    document.getElementById("tapStage").addEventListener("click", rollNewPlate);
+    // Тап и свайп вверх по экрану
+    let touchStartY = 0;
+    const stageEl = document.getElementById("tapStage");
+    stageEl.addEventListener("touchstart", (e) => {
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
 
-    document.getElementById("openGarageBtn").addEventListener("click", () => {
-      garageList.innerHTML = "";
-      const total = garage.reduce((acc, x) => acc + x.price, 0);
-      garageSum.textContent = `Общая стоимость: ${formatRub(total)}`;
-
-      if (garage.length === 0) {
-        garageList.innerHTML = `<div style="color:#8b93a7;text-align:center;margin-top:40px;">В гараже пока пусто. Сохраняй редкие номера кнопкой «★ В гараж»!</div>`;
-      } else {
-        garage.forEach((item) => {
-          const row = document.createElement("div");
-          row.className = "g-item";
-          row.innerHTML = `
-            <div>
-              <div class="g-plate">${item.text}</div>
-              <div class="g-meta" style="color:${item.color}">${item.rarity}</div>
-            </div>
-            <div class="g-price" style="color:${item.color}">${formatRub(item.price)}</div>
-          `;
-          garageList.appendChild(row);
-        });
+    stageEl.addEventListener("touchend", (e) => {
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      if (dy > 35) {
+        if (autoRunning) stopAuto();
+        rollNewPlate();
       }
-      garageModal.classList.add("open");
+    }, { passive: true });
+
+    stageEl.addEventListener("click", () => {
+      if (autoRunning) stopAuto();
+      rollNewPlate();
     });
 
+    autoBtn.addEventListener("click", () => {
+      if (autoRunning) stopAuto();
+      else startAuto();
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      localStorage.setItem("rf_sound", soundOn ? "on" : "off");
+      soundBtn.textContent = soundOn ? "🔊" : "🔇";
+      if (soundOn) playTick(520, 0.04, 0.05);
+    });
+    soundBtn.textContent = soundOn ? "🔊" : "🔇";
+
+    // Гараж
+    function renderGarage() {
+      garageList.innerHTML = "";
+      const total = garage.reduce((s, x) => s + x.price, 0);
+      garageSummary.textContent = `Номеров: ${garage.length} · Общая цена: ${formatRub(total)}`;
+      if (garage.length === 0) {
+        garageList.innerHTML = `<div style="color:#7c8496;text-align:center;margin-top:44px;font-size:14px;">Гараж пуст. Сохраняй редкие номера кнопкой «★ В гараж».</div>`;
+        return;
+      }
+      garage.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "g-card";
+        card.innerHTML = `
+          <div class="g-left">
+            <div class="g-plate">${item.plate}</div>
+            <div class="g-meta" style="color:${item.color}">${item.rarity}</div>
+            ${item.reasons ? `<div class="g-reasons">${item.reasons}</div>` : ""}
+          </div>
+          <div class="g-right">
+            <div class="g-price" style="color:${item.color}">${formatRub(item.price)}</div>
+            <button class="g-del" data-idx="${idx}">Удалить</button>
+          </div>
+        `;
+        garageList.appendChild(card);
+      });
+      garageList.querySelectorAll(".g-del").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          garage.splice(i, 1);
+          localStorage.setItem("rf_garage_v2", JSON.stringify(garage));
+          renderGarage();
+          updateSaveBtn();
+        });
+      });
+    }
+
+    garageBtn.addEventListener("click", () => {
+      if (autoRunning) stopAuto();
+      renderGarage();
+      garageModal.classList.add("open");
+    });
     document.getElementById("closeGarageBtn").addEventListener("click", () => {
       garageModal.classList.remove("open");
     });
 
-    // Старт
-    rollCountEl.textContent = rolls;
-    garageCountEl.textContent = garage.length;
+    // Настройки и статистика
+    function renderSettings() {
+      regionChips.innerHTML = "";
+      Object.entries(REGION_PRESETS).forEach(([key, obj]) => {
+        const c = document.createElement("button");
+        c.className = "chip" + (regionKey === key ? " selected" : "");
+        c.textContent = obj.label;
+        c.addEventListener("click", () => {
+          regionKey = key;
+          localStorage.setItem("rf_region", key);
+          renderSettings();
+        });
+        regionChips.appendChild(c);
+      });
+
+      autoStopChips.innerHTML = "";
+      RARITIES.slice(1).forEach((r) => {
+        const c = document.createElement("button");
+        c.className = "chip" + (autoStopLevel === r.level ? " selected" : "");
+        c.textContent = r.name + "+";
+        c.style.color = autoStopLevel === r.level ? "#fff" : r.color;
+        c.addEventListener("click", () => {
+          autoStopLevel = r.level;
+          localStorage.setItem("rf_autostop", String(r.level));
+          renderSettings();
+        });
+        autoStopChips.appendChild(c);
+      });
+
+      statsGrid.innerHTML = `
+        <div class="stat-box"><div class="stat-k">Всего прокрутов</div><div class="stat-v">${stats.rolls}</div></div>
+        <div class="stat-box"><div class="stat-k">Рекорд цены</div><div class="stat-v">${formatRub(stats.bestPrice)}</div></div>
+        <div class="stat-box"><div class="stat-k">Топ номер</div><div class="stat-v">${stats.bestPlate}</div></div>
+        <div class="stat-box"><div class="stat-k">Легендарных</div><div class="stat-v" style="color:#f59e2d">${stats.byLevel[5] || 0}</div></div>
+      `;
+    }
+
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      if (autoRunning) stopAuto();
+      renderSettings();
+      settingsModal.classList.add("open");
+    });
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+    });
+
+    // Первый запуск
+    updateSaveBtn();
     rollNewPlate();
   </script>
 </body>
